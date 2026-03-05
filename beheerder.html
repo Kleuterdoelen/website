@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beheer Gebruikers</title>
+<style>
+body { font-family: Arial; padding: 20px; background: #f4f6f9; }
+.container { max-width: 800px; margin:auto; background:white; padding:25px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.08);}
+h2 { text-align:center; }
+input, select, button { margin:5px; padding:8px; border-radius:6px; border:1px solid #ccc; font-size:14px; }
+button { cursor:pointer; color:white; border:none; }
+button:hover { opacity:0.9; }
+.addBtn { background:#27ae60; }
+.delBtn { background:#e74c3c; }
+.editBtn { background:#f39c12; }
+.eyeBtn { background:#3498db; }
+#usersTable { width:100%; border-collapse:collapse; margin-top:20px; }
+#usersTable th, #usersTable td { border-bottom:1px solid #ddd; padding:10px; text-align:left; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Beheer Gebruikers</h2>
+
+<div style="text-align:center; margin-bottom:15px;">
+    <a href="index.html"><button style="background:#3498db;">Terug naar registratie</button></a>
+    <a href="klas.html"><button style="background:#f39c12;">Klassen wijzigen</button></a>
+    <a href="settings.html"><button style="background:#f39c12;">Instellingen</button></a>
+    <button style="background:#e74c3c;" onclick="logout()">Uitloggen</button>
+</div>
+
+<h3>Nieuwe gebruiker toevoegen</h3>
+<input id="newUsername" placeholder="Gebruikersnaam">
+<input id="newPassword" type="password" placeholder="Wachtwoord">
+<select id="newRole">
+    <option value="">-- Kies rol --</option>
+    <option value="admin">Admin</option>
+    <option value="teacher">Leerkracht</option>
+</select>
+<button class="addBtn" onclick="addUser()">Toevoegen</button>
+
+<table id="usersTable">
+<thead>
+<tr>
+<th>Gebruiker</th>
+<th>Rol</th>
+<th>Acties</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<script>
+// Rol-check: alleen admin mag hier komen
+const role = localStorage.getItem("role");
+if(!role || role !== "admin"){ alert("Je hebt geen toegang"); window.location="index.html"; }
+
+// Default admin
+if(!localStorage.getItem("users")){
+    const defaultUsers = [{ username:"admin", password:"admin123", role:"admin"}];
+    localStorage.setItem("users", JSON.stringify(defaultUsers));
+}
+
+let users = JSON.parse(localStorage.getItem("users")) || [];
+
+// Render tabel
+function renderUsers(){
+    users = JSON.parse(localStorage.getItem("users")) || [];
+    const tbody = document.querySelector("#usersTable tbody");
+    tbody.innerHTML="";
+    users.forEach((u,i)=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML=`
+        <td>${u.username}</td>
+        <td>${u.role}</td>
+        <td>
+            <button class="editBtn" onclick="editUser(${i})">Aanpassen</button>
+            <button class="delBtn" onclick="deleteUser(${i})">Verwijderen</button>
+            <button class="eyeBtn" onclick="showPassword(${i})">👁️</button>
+        </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Voeg gebruiker toe
+function addUser(){
+    const username = document.getElementById("newUsername").value.trim();
+    const password = document.getElementById("newPassword").value.trim();
+    const role = document.getElementById("newRole").value;
+    if(!username || !password || !role){ alert("Vul alle velden in!"); return; }
+    users = JSON.parse(localStorage.getItem("users")) || [];
+    if(users.some(u=>u.username===username)){ alert("Deze gebruiker bestaat al!"); return; }
+    users.push({username,password,role});
+    localStorage.setItem("users", JSON.stringify(users));
+    document.getElementById("newUsername").value="";
+    document.getElementById("newPassword").value="";
+    document.getElementById("newRole").value="";
+    renderUsers();
+}
+
+// Verwijderen
+function deleteUser(index){
+    if(confirm(`Weet je zeker dat je ${users[index].username} wilt verwijderen?`)){
+        users.splice(index,1);
+        localStorage.setItem("users", JSON.stringify(users));
+        renderUsers();
+    }
+}
+
+// Aanpassen
+function editUser(index){
+    const newUsername = prompt("Nieuwe gebruikersnaam:", users[index].username);
+    if(!newUsername) return;
+    const newPassword = prompt("Nieuw wachtwoord:", users[index].password);
+    if(!newPassword) return;
+    const newRole = prompt("Nieuwe rol (admin/teacher):", users[index].role);
+    if(!newRole || (newRole!=="admin" && newRole!=="teacher")){ alert("Rol ongeldig!"); return; }
+    users[index].username=newUsername;
+    users[index].password=newPassword;
+    users[index].role=newRole;
+    localStorage.setItem("users", JSON.stringify(users));
+    renderUsers();
+}
+
+// Toon wachtwoord
+function showPassword(index){
+    alert(`Wachtwoord van ${users[index].username}: ${users[index].password}`);
+}
+
+// Logout
+function logout(){
+    localStorage.removeItem("role");
+    window.location="login.html";
+}
+
+// Init
+renderUsers();
+</script>
+
+</body>
+</html>
